@@ -6,16 +6,22 @@ import { useState } from "react";
 import { GoldSeal } from "./Seal";
 import { BottomSheet } from "./BottomSheet";
 
-const LINKS = [
-  { href: "/", label: "Inicio" },
-  { href: "/sala", label: "Mi sala" },
-  { href: "/pistas", label: "Pistas" },
-  { href: "/reglas", label: "Reglas" },
-];
-
-export function Header() {
+export function Header({ drawn }: { drawn: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+
+  const LINKS = [
+    { href: "/", label: "Inicio" },
+    { href: "/inscripcion", label: "Mi inscripción" },
+    ...(drawn
+      ? [
+          { href: "/mision", label: "Mi misión" },
+          { href: "/pistas", label: "Pistas" },
+        ]
+      : []),
+    { href: "/reglas", label: "Reglas" },
+  ];
+
   const current = LINKS.find((l) => l.href === pathname)?.label ?? "Menú";
 
   return (

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentParticipant } from "@/lib/auth";
 import { getEvent, getMyMission } from "@/lib/db";
 import { Shell } from "@/components/Shell";
-import { formatDay } from "@/lib/format";
+import { formatCalendarDate } from "@/lib/dates";
 
 export default async function PistasPage() {
   const participant = await getCurrentParticipant();
@@ -32,7 +32,7 @@ export default async function PistasPage() {
           {nextClue && (
             <div className="flex flex-col gap-1 rounded-2xl border border-dorado/30 bg-esmeralda/25 px-5 py-4">
               <span className="text-xs font-bold uppercase tracking-[.14em] text-dorado">Próxima pista</span>
-              <span className="font-serif text-2xl">{formatDay(nextClue.unlocksOn)}</span>
+              <span className="font-serif text-2xl">{formatCalendarDate(nextClue.unlocksOn)}</span>
             </div>
           )}
         </div>
@@ -71,7 +71,7 @@ export default async function PistasPage() {
                 </div>
               )}
               <span className="text-[13px] text-[#B8B2A4]">
-                {clue.open ? "Ya está abierta" : `Se abre ${formatDay(clue.unlocksOn)}`}
+                {clue.open ? "Ya está abierta" : `Se abre el ${formatCalendarDate(clue.unlocksOn)}`}
               </span>
             </div>
           ))}

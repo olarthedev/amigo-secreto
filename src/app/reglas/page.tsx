@@ -1,6 +1,10 @@
 import { Shell } from "@/components/Shell";
 import { RULES } from "@/lib/content";
 
+// Shell lee el estado del evento para el menú (Header); sin esto, Next la
+// congelaría como página estática y el menú no reflejaría un sorteo ya hecho.
+export const dynamic = "force-dynamic";
+
 export default function ReglasPage() {
   return (
     <Shell>
