@@ -1,36 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { MIN_GIFT_COP } from "@/lib/content";
-import { formatCOP, formatLongDate } from "@/lib/format";
+import { toBogotaDatetimeLocal } from "@/lib/bogotaTime";
 import type { AdminAuditRow, EventRow } from "@/lib/types";
 import type { ParticipantOverview } from "@/lib/db";
-import { emergencyReveal, logoutAdmin, resetEventAction, startDraw } from "./actions";
+import {
+  deleteParticipantAction,
+  emergencyReveal,
+  logoutAdmin,
+  recoverLink,
+  resetEventAction,
+  startDraw,
+  updateEventScheduleAction,
+} from "./actions";
+
+type ParticipantRowData = ParticipantOverview & { createdAtLabel: string };
+type AuditRowData = AdminAuditRow & { dateLabel: string };
 
 function actionLabel(action: string) {
   if (action === "run_draw") return "Sorteo iniciado";
   if (action === "reset_event") return "Sorteo reiniciado (pruebas)";
   if (action.startsWith("revelacion_emergencia")) return "Revelación de emergencia";
+  if (action.startsWith("recover_link")) return "Enlace recuperado";
   return action;
 }
 
+type Modal =
+  | null
+  | { type: "start" }
+  | { type: "emergency" }
+  | { type: "reset" }
+  | { type: "schedule" }
+  | { type: "recover" }
+  | { type: "delete"; participantId: string; name: string };
+
 export function AdminDashboard({
   event,
+  drawAtLabel,
   participants,
   assignmentCount,
   recentActions,
   inviteCode,
 }: {
   event: EventRow | null;
-  participants: ParticipantOverview[];
+  drawAtLabel: string | null;
+  participants: ParticipantRowData[];
   assignmentCount: number;
-  recentActions: AdminAuditRow[];
+  recentActions: AuditRowData[];
   inviteCode: string | null;
 }) {
-  const [modal, setModal] = useState<null | "start" | "emergency" | "reset">(null);
+  const [modal, setModal] = useState<Modal>(null);
   const completedCount = participants.filter((p) => p.completed).length;
+  const pendingCount = participants.length - completedCount;
 
   if (!event) {
     return (
@@ -47,6 +70,7 @@ export function AdminDashboard({
   }
 
   const drawDone = event.status === "drawn";
+  const canDelete = event.status === "open";
 
   return (
     <div className="relative z-[1] mx-auto flex max-w-[1240px] flex-col gap-5.5 px-5 py-8 pb-20">
@@ -71,18 +95,13 @@ export function AdminDashboard({
       </div>
 
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))]">
-        <Kpi label="Inscritos" value={`${completedCount}/${participants.length}`} sub="completos / totales" />
-        <Kpi
-          label="Enlace de invitación"
-          value={inviteCode ? `/unirse/${inviteCode}` : "INVITE_CODE no configurado"}
-          sub="comparte este enlace"
-          mono
-        />
-        <Kpi label="Regalo mínimo" value={formatCOP(MIN_GIFT_COP)} sub="COP" />
+        <Kpi label="Inscritos" value={`${participants.length}`} sub="total de registros" />
+        <Kpi label="Completos" value={`${completedCount}`} sub="deseos y pistas listos" />
+        <Kpi label="Pendientes" value={`${pendingCount}`} sub="por terminar su inscripción" />
         <Kpi
           label="Estado del sorteo"
-          value={drawDone ? "Finalizado" : "Programado"}
-          sub={formatLongDate(event.draw_at)}
+          value={drawDone ? "Sorteado" : "Abierto"}
+          sub={drawAtLabel ?? ""}
           accent
         />
       </div>
@@ -91,44 +110,50 @@ export function AdminDashboard({
         <div className="overflow-hidden rounded-[22px] border border-dorado/20 bg-[#0F1713]">
           <div className="flex items-center justify-between gap-2.5 border-b border-dorado/15 px-5 py-4.5">
             <span className="font-serif text-2xl">Participantes</span>
-            {inviteCode && (
-              <button
-                onClick={async () => {
-                  await navigator.clipboard.writeText(`${window.location.origin}/unirse/${inviteCode}`);
-                }}
-                className="min-h-[40px] rounded-full border border-dorado/45 px-4 text-[13px] font-bold text-[#E3C88C]"
-              >
-                + Copiar invitación
-              </button>
-            )}
+            {inviteCode && <CopyInvitationButton drawAtLabel={drawAtLabel} />}
           </div>
-          <div className="grid grid-cols-[2fr_.8fr_.8fr_.8fr] gap-2.5 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[.14em] text-dorado">
-            <span>Nombre</span>
-            <span>Deseos</span>
-            <span>Pistas</span>
-            <span>Estado</span>
-          </div>
-          <div className="max-h-[420px] overflow-y-auto">
-            {participants.length === 0 && (
-              <p className="px-5 py-5 text-sm text-[#B8B2A4]">Todavía nadie se ha inscrito.</p>
-            )}
-            {participants.map((p) => (
-              <div
-                key={p.id}
-                className="grid grid-cols-[2fr_.8fr_.8fr_.8fr] items-center gap-2.5 border-t border-marfil/5 px-5 py-3 text-sm"
-              >
-                <span className="truncate font-semibold">{p.full_name}</span>
-                <span className="tabular-nums">{p.wishCount}/5</span>
-                <span className="tabular-nums">{p.clueCount}/3</span>
-                <span
-                  className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold ${
-                    p.completed ? "bg-esmeralda text-[#E3C88C]" : "bg-vino/40 text-[#F2C6CF]"
-                  }`}
+          <div className="min-w-[560px] overflow-x-auto">
+            <div className="grid grid-cols-[1.7fr_.9fr_.7fr_.7fr_1.2fr_.9fr] gap-2.5 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[.14em] text-dorado">
+              <span>Nombre</span>
+              <span>Estado</span>
+              <span>Deseos</span>
+              <span>Pistas</span>
+              <span>Inscripción</span>
+              <span></span>
+            </div>
+            <div className="max-h-[420px] overflow-y-auto">
+              {participants.length === 0 && (
+                <p className="px-5 py-5 text-sm text-[#B8B2A4]">Todavía nadie se ha inscrito.</p>
+              )}
+              {participants.map((p) => (
+                <div
+                  key={p.id}
+                  className="grid grid-cols-[1.7fr_.9fr_.7fr_.7fr_1.2fr_.9fr] items-center gap-2.5 border-t border-marfil/5 px-5 py-3 text-sm"
                 >
-                  {p.completed ? "Completo" : "Incompleto"}
-                </span>
-              </div>
-            ))}
+                  <span className="truncate font-semibold">{p.full_name}</span>
+                  <span
+                    className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold ${
+                      p.completed ? "bg-esmeralda text-[#E3C88C]" : "bg-vino/40 text-[#F2C6CF]"
+                    }`}
+                  >
+                    {p.completed ? "Completo" : "Incompleto"}
+                  </span>
+                  <span className="tabular-nums">{p.wishCount}/5</span>
+                  <span className="tabular-nums">{p.clueCount}/3</span>
+                  <span className="text-xs text-[#B8B2A4]">{p.createdAtLabel}</span>
+                  {canDelete ? (
+                    <button
+                      onClick={() => setModal({ type: "delete", participantId: p.id, name: p.full_name })}
+                      className="w-fit text-xs font-semibold text-[#F08A9E] underline underline-offset-2"
+                    >
+                      Eliminar
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -141,19 +166,22 @@ export function AdminDashboard({
                   drawDone ? "bg-esmeralda text-[#E3C88C]" : "bg-dorado/15 text-[#E3C88C]"
                 }`}
               >
-                {drawDone ? "Finalizado" : "Programado"}
+                {drawDone ? "Sorteado" : "Abierto"}
               </span>
             </div>
-            <span className="text-sm text-[#D9D2C3]">{formatLongDate(event.draw_at)}</span>
+            <span className="text-sm text-[#D9D2C3]">{drawAtLabel}</span>
             <span className="text-[13px] leading-relaxed text-[#B8B2A4]">
               Reglas: uno a uno, nadie se asigna a sí mismo, sin restricciones adicionales.
             </span>
-            <Button disabled={drawDone || completedCount < 3} onClick={() => setModal("start")}>
+            <Button disabled={drawDone || completedCount < 3} onClick={() => setModal({ type: "start" })}>
               {drawDone ? "Sorteo ya realizado" : "Iniciar sorteo ahora"}
             </Button>
             {!drawDone && completedCount < 3 && (
               <span className="text-[13px] text-[#F08A9E]">Necesitas al menos 3 inscritos completos.</span>
             )}
+            <Button variant="secondary" onClick={() => setModal({ type: "schedule" })}>
+              Editar fechas
+            </Button>
           </div>
 
           <div className="flex flex-col gap-3 rounded-[22px] border border-[#751F32]/70 bg-gradient-to-b from-vino/30 to-[#4E1220]/20 p-5.5">
@@ -166,10 +194,18 @@ export function AdminDashboard({
             <Button
               variant="ghost"
               disabled={assignmentCount === 0}
-              onClick={() => setModal("emergency")}
+              onClick={() => setModal({ type: "emergency" })}
               className="!border-marfil/30"
             >
               Revelación de emergencia
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={participants.length === 0}
+              onClick={() => setModal({ type: "recover" })}
+              className="!border-marfil/30"
+            >
+              Recuperar link de alguien
             </Button>
           </div>
 
@@ -181,7 +217,7 @@ export function AdminDashboard({
             <Button
               variant="ghost"
               disabled={!drawDone}
-              onClick={() => setModal("reset")}
+              onClick={() => setModal({ type: "reset" })}
               className="!border-marfil/20 !text-[#8E968F]"
             >
               Reiniciar (pruebas)
@@ -191,16 +227,17 @@ export function AdminDashboard({
       </div>
 
       <div className="flex max-w-[560px] flex-col gap-2.5 rounded-[22px] border border-dorado/20 bg-[#0F1713] p-5">
-        <span className="font-serif text-2xl">Bitácora</span>
+        <span className="font-serif text-2xl">Registro</span>
         <span className="text-sm leading-relaxed text-[#B8B2A4]">
-          Registro de acciones sensibles: inicio del sorteo, reinicios y cualquier revelación de emergencia.
+          Últimas 20 acciones sensibles: inicio del sorteo, reinicios, recuperación de enlaces y cualquier
+          revelación de emergencia.
         </span>
         {recentActions.length === 0 && <span className="text-sm text-[#7F8A80]">Sin eventos registrados.</span>}
         {recentActions.map((a) => (
           <div key={a.id} className="flex flex-col gap-0.5 border-t border-marfil/5 py-2.5 first:border-t-0">
             <div className="flex items-center gap-3">
               <span className="flex-1 text-sm">{actionLabel(a.action)}</span>
-              <span className="text-xs text-[#8E968F]">{formatLongDate(a.created_at)}</span>
+              <span className="text-xs text-[#8E968F]">{a.dateLabel}</span>
             </div>
             {a.action.startsWith("revelacion_emergencia") && (
               <span className="text-xs text-[#8E968F]">{a.action.replace("revelacion_emergencia: ", "Motivo: ")}</span>
@@ -209,11 +246,20 @@ export function AdminDashboard({
         ))}
       </div>
 
-      {modal === "start" && (
+      {modal?.type === "start" && (
         <StartDrawModal participantCount={completedCount} onClose={() => setModal(null)} />
       )}
-      {modal === "emergency" && <EmergencyModal onClose={() => setModal(null)} />}
-      {modal === "reset" && <ResetModal onClose={() => setModal(null)} />}
+      {modal?.type === "emergency" && <EmergencyModal onClose={() => setModal(null)} />}
+      {modal?.type === "reset" && <ResetModal drawDone={drawDone} onClose={() => setModal(null)} />}
+      {modal?.type === "schedule" && <EditScheduleModal event={event} onClose={() => setModal(null)} />}
+      {modal?.type === "recover" && <RecoverLinkModal participants={participants} onClose={() => setModal(null)} />}
+      {modal?.type === "delete" && (
+        <DeleteParticipantModal
+          participantId={modal.participantId}
+          name={modal.name}
+          onClose={() => setModal(null)}
+        />
+      )}
     </div>
   );
 }
@@ -243,6 +289,29 @@ function Kpi({
       </span>
       <span className="text-xs text-[#B8B2A4]">{sub}</span>
     </div>
+  );
+}
+
+function CopyInvitationButton({ drawAtLabel }: { drawAtLabel: string | null }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    const origin = window.location.origin;
+    const message = `¡Únete a El Misterio del Amigo Secreto! 🎄 Inscríbete antes del sorteo${
+      drawAtLabel ? ` (${drawAtLabel})` : ""
+    }: ${origin}/`;
+    await navigator.clipboard.writeText(message);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <button
+      onClick={copy}
+      className="min-h-[40px] shrink-0 rounded-full border border-dorado/45 px-4 text-[13px] font-bold text-[#E3C88C]"
+    >
+      {copied ? "¡Copiado!" : "Copiar invitación"}
+    </button>
   );
 }
 
@@ -336,13 +405,15 @@ function EmergencyModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ResetModal({ onClose }: { onClose: () => void }) {
+function ResetModal({ drawDone, onClose }: { drawDone: boolean; onClose: () => void }) {
+  const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function confirm() {
     setSubmitting(true);
-    const res = await resetEventAction();
+    setError(null);
+    const res = await resetEventAction(confirmation);
     setSubmitting(false);
     if (!res.ok) return setError(res.error);
     onClose();
@@ -355,13 +426,190 @@ function ResetModal({ onClose }: { onClose: () => void }) {
         Esto borra todas las asignaciones actuales y vuelve a dejar el evento como &quot;abierto&quot;. Pensado solo
         para pruebas.
       </span>
+      {drawDone && (
+        <span className="rounded-xl border border-[#9B3248] bg-vino/40 px-3.5 py-3 text-sm font-bold text-[#F7D7DE]">
+          Ya hubo sorteo. Si reinicias, todos recibirán una persona distinta.
+        </span>
+      )}
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">
+          Escribe <span className="text-[#F08A9E]">REINICIAR</span> para confirmar
+        </span>
+        <Input value={confirmation} onChange={(e) => setConfirmation(e.target.value)} placeholder="REINICIAR" />
+      </label>
+      {error && <span className="text-[13px] text-[#F08A9E]">{error}</span>}
+      <div className="mt-1.5 flex gap-2.5">
+        <Button variant="secondary" className="flex-1" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button
+          className="flex-1"
+          onClick={confirm}
+          disabled={submitting || confirmation.trim().toUpperCase() !== "REINICIAR"}
+        >
+          {submitting ? "Reiniciando…" : "Sí, reiniciar"}
+        </Button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function EditScheduleModal({ event, onClose }: { event: EventRow; onClose: () => void }) {
+  const [drawAtLocal, setDrawAtLocal] = useState(() => toBogotaDatetimeLocal(event.draw_at));
+  const [clueStartDate, setClueStartDate] = useState(event.clue_start_date);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function confirm() {
+    setSubmitting(true);
+    setError(null);
+    const res = await updateEventScheduleAction(drawAtLocal, clueStartDate);
+    setSubmitting(false);
+    if (!res.ok) return setError(res.error);
+    onClose();
+  }
+
+  return (
+    <ModalShell onClose={onClose}>
+      <span className="font-serif text-3xl leading-tight">Editar fechas</span>
+      <span className="text-[13px] leading-relaxed text-[#B8B2A4]">
+        La hora del sorteo siempre se interpreta y se muestra en hora de Colombia (America/Bogotá, UTC-5).
+      </span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">Fecha y hora del sorteo</span>
+        <Input type="datetime-local" value={drawAtLocal} onChange={(e) => setDrawAtLocal(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">Inicio de las pistas</span>
+        <Input type="date" value={clueStartDate} onChange={(e) => setClueStartDate(e.target.value)} />
+      </label>
       {error && <span className="text-[13px] text-[#F08A9E]">{error}</span>}
       <div className="mt-1.5 flex gap-2.5">
         <Button variant="secondary" className="flex-1" onClick={onClose}>
           Cancelar
         </Button>
         <Button className="flex-1" onClick={confirm} disabled={submitting}>
-          {submitting ? "Reiniciando…" : "Sí, reiniciar"}
+          {submitting ? "Guardando…" : "Guardar"}
+        </Button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function RecoverLinkModal({
+  participants,
+  onClose,
+}: {
+  participants: ParticipantRowData[];
+  onClose: () => void;
+}) {
+  const [participantId, setParticipantId] = useState(participants[0]?.id ?? "");
+  const [result, setResult] = useState<{ token: string; name: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  async function show() {
+    setSubmitting(true);
+    setError(null);
+    const res = await recoverLink(participantId);
+    setSubmitting(false);
+    if (!res.ok) return setError(res.error);
+    setResult({ token: res.token, name: res.name });
+  }
+
+  const link = result && typeof window !== "undefined" ? `${window.location.origin}/yo/${result.token}` : "";
+
+  return (
+    <ModalShell onClose={onClose}>
+      <span className="font-serif text-3xl leading-tight">Recuperar link de alguien</span>
+      {!result ? (
+        <>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">Participante</span>
+            <select
+              value={participantId}
+              onChange={(e) => setParticipantId(e.target.value)}
+              className="h-[54px] rounded-xl border border-dorado/20 bg-[#0E1512] px-4 text-[16px] text-marfil outline-none focus:border-dorado"
+            >
+              {participants.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {error && <span className="text-[13px] text-[#F08A9E]">{error}</span>}
+          <Button onClick={show} disabled={submitting || !participantId}>
+            {submitting ? "Buscando…" : "Mostrar enlace"}
+          </Button>
+        </>
+      ) : (
+        <>
+          <span className="text-sm text-[#D9D2C3]">Enlace personal de {result.name}:</span>
+          <div className="break-all rounded-xl border border-dorado/20 bg-[#0F1713] px-3.5 py-3 text-sm">{link}</div>
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                await navigator.clipboard.writeText(link);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+            >
+              {copied ? "¡Copiado!" : "Copiar"}
+            </Button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Aquí tienes tu enlace personal: ${link}`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Button variant="secondary">Enviar por WhatsApp</Button>
+            </a>
+          </div>
+          <Button variant="ghost" onClick={onClose} className="!border-marfil/30">
+            Cerrar
+          </Button>
+        </>
+      )}
+    </ModalShell>
+  );
+}
+
+function DeleteParticipantModal({
+  participantId,
+  name,
+  onClose,
+}: {
+  participantId: string;
+  name: string;
+  onClose: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function confirm() {
+    setSubmitting(true);
+    setError(null);
+    const res = await deleteParticipantAction(participantId);
+    setSubmitting(false);
+    if (!res.ok) return setError(res.error);
+    onClose();
+  }
+
+  return (
+    <ModalShell onClose={onClose} tone="vino">
+      <span className="font-serif text-3xl leading-tight">¿Eliminar a {name}?</span>
+      <span className="text-[15px] leading-relaxed text-[#D9D2C3]">
+        Se borrará su inscripción, sus deseos y sus pistas. Esta acción no se puede deshacer.
+      </span>
+      {error && <span className="text-[13px] text-[#F08A9E]">{error}</span>}
+      <div className="mt-1.5 flex gap-2.5">
+        <Button variant="secondary" className="flex-1" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button className="flex-1" onClick={confirm} disabled={submitting}>
+          {submitting ? "Eliminando…" : "Sí, eliminar"}
         </Button>
       </div>
     </ModalShell>
@@ -373,7 +621,7 @@ function ModalShell({
   onClose,
   tone = "default",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   onClose: () => void;
   tone?: "default" | "vino";
 }) {
@@ -384,7 +632,7 @@ function ModalShell({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex w-full max-w-[460px] flex-col gap-3.5 rounded-3xl border p-7 animate-fadeUp ${
+        className={`flex max-h-[85dvh] w-full max-w-[460px] flex-col gap-3.5 overflow-y-auto rounded-3xl border p-7 animate-fadeUp ${
           tone === "vino" ? "border-vino/80 bg-[#14251F]" : "border-dorado/30 bg-[#14251F]"
         }`}
       >

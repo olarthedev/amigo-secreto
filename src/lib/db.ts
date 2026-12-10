@@ -16,6 +16,16 @@ export async function getParticipantByToken(token: string): Promise<ParticipantR
   return data ?? null;
 }
 
+export async function getParticipantById(id: string): Promise<ParticipantRow | null> {
+  const { data } = await supabaseAdmin().from("participants").select("*").eq("id", id).maybeSingle();
+  return data ?? null;
+}
+
+export async function deleteParticipant(id: string): Promise<boolean> {
+  const { error } = await supabaseAdmin().from("participants").delete().eq("id", id);
+  return !error;
+}
+
 export type ParticipantOverview = ParticipantRow & { wishCount: number; clueCount: number };
 
 /** Lista de participantes para el panel de admin, con cuántos deseos/pistas llenó cada uno. */
@@ -122,6 +132,14 @@ export async function resetEvent(): Promise<{ ok: true } | { ok: false; error: s
   const { error } = await supabaseAdmin().rpc("reset_event");
   if (error) return { ok: false, error: error.message };
   return { ok: true };
+}
+
+export async function updateEventSchedule(drawAtIso: string, clueStartDate: string): Promise<boolean> {
+  const { error } = await supabaseAdmin()
+    .from("event")
+    .update({ draw_at: drawAtIso, clue_start_date: clueStartDate })
+    .eq("id", 1);
+  return !error;
 }
 
 export async function getAssignmentCount(): Promise<number> {
