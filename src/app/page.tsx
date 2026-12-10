@@ -13,6 +13,7 @@ import { formatEventDateTime, formatEventWeekday } from "@/lib/dates";
 export default async function HomePage() {
   const participant = await getCurrentParticipant();
   const event = await getEvent();
+  const inviteCode = process.env.INVITE_CODE;
 
   if (!event) {
     return (
@@ -48,9 +49,21 @@ export default async function HomePage() {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               {participant ? (
-                <Link href="/sala">
-                  <Button>Continuar</Button>
-                </Link>
+                <div className="flex flex-col gap-1.5">
+                  <Link href="/sala">
+                    <Button>Continuar</Button>
+                  </Link>
+                  <span className="text-[13px] text-[#B8B2A4]">Entraste como {participant.full_name}</span>
+                </div>
+              ) : inviteCode ? (
+                <div className="flex flex-col gap-1.5">
+                  <Link href={`/unirse/${inviteCode}`}>
+                    <Button>Quiero participar</Button>
+                  </Link>
+                  <span className="text-[13px] text-[#B8B2A4]">
+                    ¿Ya te inscribiste en otro celular? Abre el link personal que guardaste en tu WhatsApp.
+                  </span>
+                </div>
               ) : (
                 <span className="text-[15px] text-[#D9D2C3]">Pídele el link de invitación al organizador.</span>
               )}

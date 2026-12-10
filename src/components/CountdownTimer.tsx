@@ -36,19 +36,16 @@ export function CountdownTimer({ target, size = "md" }: { target: string; size?:
     return () => clearInterval(id);
   }, [targetMs]);
 
-  const box =
-    size === "lg"
-      ? "min-w-[64px] gap-1.5 text-[clamp(52px,11vw,88px)]"
-      : "w-[clamp(68px,20vw,96px)] gap-1 text-[clamp(34px,8vw,48px)]";
+  const numberSize = size === "lg" ? "text-[clamp(28px,9vw,64px)]" : "text-[clamp(18px,6vw,36px)]";
 
   return (
-    <div className="flex gap-2 sm:gap-3.5">
+    <div className="grid w-full grid-cols-4 gap-2 sm:gap-3">
       {units.map((u) => (
         <div
           key={u.l}
-          className={`flex flex-col items-center rounded-2xl border border-dorado/30 bg-negro py-3.5 ${box}`}
+          className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border border-dorado/30 bg-negro py-3.5 text-center"
         >
-          <span className="font-serif leading-none tabular-nums text-marfil">{u.v}</span>
+          <span className={`font-serif leading-none tabular-nums text-marfil ${numberSize}`}>{u.v}</span>
           <span className="text-[11px] uppercase tracking-[.16em] text-dorado">{u.l}</span>
         </div>
       ))}

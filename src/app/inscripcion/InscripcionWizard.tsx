@@ -380,6 +380,10 @@ export function InscripcionWizard({
               Con este enlace puedes volver a entrar en cualquier momento, incluso desde otro teléfono. Guárdalo en
               un lugar seguro.
             </p>
+            <p className="text-sm leading-relaxed text-[#D9D2C3]">
+              Envíatelo a ti mismo (al chat &ldquo;Tú&rdquo; en WhatsApp). Con ese link puedes volver a entrar desde
+              cualquier celular.
+            </p>
             <div className="flex flex-wrap gap-2.5">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(
