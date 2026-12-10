@@ -44,6 +44,10 @@ const config: Config = {
           "0%": { boxShadow: "0 0 0 0 rgba(201,164,92,.6)" },
           "100%": { boxShadow: "0 0 0 10px rgba(201,164,92,0)" },
         },
+        sheetUp: {
+          from: { transform: "translateY(100%)" },
+          to: { transform: "translateY(0)" },
+        },
       },
       animation: {
         fadeUp: "fadeUp .5s ease both",
@@ -51,6 +55,7 @@ const config: Config = {
         snow: "snow 12s linear infinite",
         twinkle: "twinkle 2s ease-in-out infinite",
         pulseDot: "pulseDot 1.6s infinite",
+        sheetUp: "sheetUp .32s cubic-bezier(0.32,0.72,0,1) both",
       },
     },
   },

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { GoldSeal } from "./Seal";
+import { BottomSheet } from "./BottomSheet";
 
 const LINKS = [
   { href: "/", label: "Inicio" },
@@ -40,42 +41,27 @@ export function Header() {
         </button>
       </div>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-app animate-fadeUp rounded-t-3xl border border-b-0 border-dorado/30 bg-gradient-to-b from-[#14251F] to-negro px-4 pb-7 pt-3"
-          >
-            <span className="mx-auto mb-2.5 block h-1 w-10 rounded-full bg-marfil/25" />
-            <span className="block px-1.5 pb-1.5 text-xs font-bold uppercase tracking-[.22em] text-dorado">
-              Ir a
-            </span>
-            <nav className="flex flex-col gap-1.5">
-              {LINKS.map((link) => {
-                const active = link.href === pathname;
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    className={`flex min-h-[54px] items-center justify-between rounded-2xl border px-4.5 text-base font-semibold ${
-                      active
-                        ? "border-dorado bg-dorado text-negro"
-                        : "border-dorado/15 bg-transparent text-marfil"
-                    }`}
-                  >
-                    {link.label}
-                    <span className="text-sm">{active ? "●" : "→"}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
-      )}
+      <BottomSheet open={open} onClose={() => setOpen(false)} label="Menú de navegación">
+        <span className="block px-1.5 pb-1.5 text-xs font-bold uppercase tracking-[.22em] text-dorado">Ir a</span>
+        <nav className="flex flex-col gap-1.5">
+          {LINKS.map((link) => {
+            const active = link.href === pathname;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className={`flex min-h-[54px] items-center justify-between rounded-2xl border px-4.5 text-base font-semibold ${
+                  active ? "border-dorado bg-dorado text-negro" : "border-dorado/15 bg-transparent text-marfil"
+                }`}
+              >
+                {link.label}
+                <span className="text-sm">{active ? "●" : "→"}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </BottomSheet>
     </header>
   );
 }
