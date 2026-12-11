@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentParticipant } from "@/lib/auth";
 import { getEvent, getWishesByParticipant, getCluesByParticipant } from "@/lib/db";
 import { Shell } from "@/components/Shell";
-import { addDaysToCalendarDate, formatCalendarDate } from "@/lib/dates";
+import { addDaysToCalendarDate, formatCalendarDate, formatEventDateTime } from "@/lib/dates";
 import { InscripcionWizard } from "./InscripcionWizard";
 
 export default async function InscripcionPage() {
@@ -30,6 +30,7 @@ export default async function InscripcionPage() {
         readOnly={event.status === "drawn"}
         clueDateLabels={clueDateLabels}
         accessToken={participant.access_token}
+        drawAtLabel={formatEventDateTime(event.draw_at)}
       />
     </Shell>
   );

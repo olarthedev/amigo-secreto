@@ -17,7 +17,7 @@ export default async function SalaPage() {
 
     const { completed, total } = await countParticipants();
     return (
-      <Shell>
+      <Shell watchDraw={false}>
         <WaitingRoom
           event={event}
           drawAtLabel={formatEventDateTime(event.draw_at)}
@@ -33,7 +33,7 @@ export default async function SalaPage() {
   const mission = await getMyMission(participant.access_token);
   if (!mission.ready) {
     return (
-      <Shell>
+      <Shell watchDraw={false}>
         <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center">
           <h1 className="font-serif text-3xl">No alcanzaste a entrar en este sorteo</h1>
           <p className="text-[#D9D2C3]">Habla con el organizador.</p>

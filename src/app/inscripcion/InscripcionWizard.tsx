@@ -30,6 +30,7 @@ export function InscripcionWizard({
   readOnly,
   clueDateLabels,
   accessToken,
+  drawAtLabel,
 }: {
   initialWishes: InitialWish[];
   initialClues: InitialClue[];
@@ -37,6 +38,7 @@ export function InscripcionWizard({
   readOnly: boolean;
   clueDateLabels: string[];
   accessToken: string;
+  drawAtLabel: string;
 }) {
   const router = useRouter();
   const startStep = initialWishes.length < 5 ? 1 : initialClues.length < 3 ? 2 : 3;
@@ -406,7 +408,14 @@ export function InscripcionWizard({
               </Button>
             </div>
           </div>
-          <Button onClick={() => router.push("/sala")}>Ir a la sala de espera</Button>
+          <div className="flex flex-col gap-2.5">
+            <Button className="w-full" onClick={() => router.push("/sala")}>
+              Ir a la sala de espera
+            </Button>
+            <p className="text-center text-[13px] leading-relaxed text-[#B8B2A4]">
+              El {drawAtLabel} entra aquí y espera: la app te avisará sola cuando empiece el sorteo.
+            </p>
+          </div>
         </div>
       )}
     </div>

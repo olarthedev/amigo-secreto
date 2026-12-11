@@ -29,6 +29,14 @@ export default async function HomePage() {
     );
   }
 
+  const continueHref = !participant
+    ? null
+    : !participant.completed
+      ? "/inscripcion"
+      : event.status === "open"
+        ? "/sala"
+        : "/revelacion";
+
   return (
     <Shell>
       <div className="mx-auto max-w-[1200px] px-5 py-10 pb-20">
@@ -50,7 +58,7 @@ export default async function HomePage() {
             <div className="flex flex-wrap items-center gap-3">
               {participant ? (
                 <div className="flex flex-col gap-1.5">
-                  <Link href="/sala">
+                  <Link href={continueHref!}>
                     <Button>Continuar</Button>
                   </Link>
                   <span className="text-[13px] text-[#B8B2A4]">Entraste como {participant.full_name}</span>

@@ -16,7 +16,7 @@ export default async function RevelacionPage() {
   if (!mission.ready) redirect("/sala");
 
   return (
-    <Shell>
+    <Shell watchDraw={false}>
       <MissionView mission={mission} />
     </Shell>
   );
