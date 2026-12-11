@@ -3,7 +3,7 @@ import { ButtonHTMLAttributes, forwardRef } from "react";
 type Variant = "primary" | "secondary" | "ghost";
 
 const base =
-  "min-h-[54px] inline-flex items-center justify-center gap-2 rounded-full px-7 text-base font-bold transition disabled:opacity-50 disabled:cursor-not-allowed";
+  "min-h-[54px] inline-flex items-center justify-center gap-2 rounded-full px-7 text-base font-bold transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dorado focus-visible:ring-offset-2 focus-visible:ring-offset-negro";
 
 const variants: Record<Variant, string> = {
   primary:

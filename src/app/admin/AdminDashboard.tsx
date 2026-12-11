@@ -310,7 +310,7 @@ function CopyInvitationButton({ drawAtLabel }: { drawAtLabel: string | null }) {
   return (
     <button
       onClick={copy}
-      className="min-h-[40px] shrink-0 rounded-full border border-dorado/45 px-4 text-[13px] font-bold text-[#E3C88C]"
+      className="min-h-[44px] shrink-0 rounded-full border border-dorado/45 px-4 text-[13px] font-bold text-[#E3C88C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dorado focus-visible:ring-offset-2 focus-visible:ring-offset-negro"
     >
       {copied ? "¡Copiado!" : "Copiar invitación"}
     </button>
@@ -532,7 +532,7 @@ function RecoverLinkModal({
             <select
               value={participantId}
               onChange={(e) => setParticipantId(e.target.value)}
-              className="h-[54px] rounded-xl border border-dorado/20 bg-[#0E1512] px-4 text-[16px] text-marfil outline-none focus:border-dorado"
+              className="h-[54px] rounded-xl border border-dorado/20 bg-[#0E1512] px-4 text-[16px] text-marfil outline-none focus:border-dorado focus:ring-2 focus:ring-dorado/20"
             >
               {participants.map((p) => (
                 <option key={p.id} value={p.id}>

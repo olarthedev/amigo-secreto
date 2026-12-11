@@ -18,7 +18,7 @@ export function SnowLayer() {
       {FLAKES.map((f) => (
         <span
           key={f.i}
-          className="absolute top-0 rounded-full bg-marfil animate-snow"
+          className="absolute top-0 rounded-full bg-marfil motion-safe:animate-snow"
           style={{
             left: `${f.x}%`,
             width: f.size,

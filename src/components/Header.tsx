@@ -31,7 +31,8 @@ export function Header({ showMision }: { showMision: boolean }) {
         </Link>
         <button
           onClick={() => setOpen(true)}
-          className="flex min-h-[44px] items-center gap-2.5 rounded-full border border-dorado/35 bg-negro/60 px-4 text-sm font-semibold text-marfil"
+          aria-label="Abrir menú de navegación"
+          className="flex min-h-[44px] items-center gap-2.5 rounded-full border border-dorado/35 bg-negro/60 px-4 text-sm font-semibold text-marfil focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dorado focus-visible:ring-offset-2 focus-visible:ring-offset-negro"
         >
           {current}
           <span className="flex flex-col gap-1">

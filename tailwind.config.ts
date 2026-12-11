@@ -12,6 +12,11 @@ const config: Config = {
         marfil: "#F5F0E6",
         negro: "#101713",
       },
+      // Sube el cuerpo de texto (text-sm) de 14 a 15px, el mínimo legible pedido;
+      // text-xs se deja igual porque son etiquetas decorativas, no texto de lectura.
+      fontSize: {
+        sm: ["15px", { lineHeight: "1.4" }],
+      },
       fontFamily: {
         serif: ["var(--font-cormorant)", "Georgia", "serif"],
         sans: ["var(--font-manrope)", "system-ui", "sans-serif"],

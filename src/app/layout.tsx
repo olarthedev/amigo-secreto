@@ -17,9 +17,30 @@ const manrope = Manrope({
   display: "swap",
 });
 
+const TITLE = "El Misterio del Amigo Secreto";
+const DESCRIPTION = "Inscríbete, escribe tus deseos y descubre a quién le darás un regalo esta Navidad.";
+
+// APP_URL lo define quien despliega (dominio real en producción); en local o en un
+// preview de Vercel sin esa variable, cae a VERCEL_URL o a localhost para que el
+// build nunca truene por falta de metadataBase.
+const appUrl = process.env.APP_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
-  title: "El Misterio del Amigo Secreto",
-  description: "Amigo secreto familiar — Navidad 2026",
+  metadataBase: new URL(appUrl),
+  title: TITLE,
+  description: DESCRIPTION,
+  robots: { index: false, follow: false },
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "es_CO",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
