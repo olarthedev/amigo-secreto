@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { countParticipants, getEvent } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 /** Estado público del evento para el polling de /sala: nunca nombres, ids ni tokens. */
 export async function GET() {

@@ -95,7 +95,7 @@ begin
   select array_agg(id order by random()) into v_ids from participants where completed;
   n := array_length(v_ids, 1);
 
-  delete from assignments;
+  delete from assignments where true;
 
   insert into assignments (giver_id, receiver_id)
   select v_ids[i], v_ids[(i % n) + 1]
@@ -170,7 +170,7 @@ security definer
 set search_path = public
 as $$
 begin
-  delete from assignments;
+  delete from assignments where true;
   update event set status = 'open' where id = 1;
   insert into admin_audit (action) values ('reset_event');
 end;
