@@ -300,7 +300,7 @@ function CopyInvitationButton({ drawAtLabel }: { drawAtLabel: string | null }) {
     const message = `¡Únete a El Misterio del Amigo Secreto! 🎄 Inscríbete antes del sorteo${
       drawAtLabel ? ` (${drawAtLabel})` : ""
     }: ${origin}/${
-      drawAtLabel ? `\n\nEl ${drawAtLabel} entra a la app y quédate en la sala de espera.` : ""
+      drawAtLabel ? `\n\nEl ${drawAtLabel} entra a Mi misión y espera ahí.` : ""
     }`;
     await navigator.clipboard.writeText(message);
     setCopied(true);

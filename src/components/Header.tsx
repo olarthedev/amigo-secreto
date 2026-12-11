@@ -6,19 +6,14 @@ import { useState } from "react";
 import { GoldSeal } from "./Seal";
 import { BottomSheet } from "./BottomSheet";
 
-export function Header({ drawn }: { drawn: boolean }) {
+export function Header({ showMision }: { showMision: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   const LINKS = [
     { href: "/", label: "Inicio" },
     { href: "/inscripcion", label: "Mi inscripción" },
-    ...(drawn
-      ? [
-          { href: "/mision", label: "Mi misión" },
-          { href: "/pistas", label: "Pistas" },
-        ]
-      : []),
+    ...(showMision ? [{ href: "/mision", label: "Mi misión" }] : []),
     { href: "/reglas", label: "Reglas" },
   ];
 

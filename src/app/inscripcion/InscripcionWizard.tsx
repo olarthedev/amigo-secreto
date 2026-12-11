@@ -121,7 +121,7 @@ export function InscripcionWizard({
           <span className="text-xs font-semibold uppercase tracking-[.24em] text-dorado">Inscripción cerrada</span>
           <h1 className="font-serif text-4xl font-medium">El sorteo ya se realizó</h1>
           <p className="max-w-[460px] text-[15px] leading-relaxed text-[#D9D2C3]">
-            Tu inscripción quedó guardada tal como la dejaste. Ve a la sala para ver tu misión.
+            Tu inscripción quedó guardada tal como la dejaste. Ve a tu misión para ver a quién te tocó.
           </p>
         </div>
         <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
@@ -147,7 +147,7 @@ export function InscripcionWizard({
               ))}
           </div>
         </div>
-        <Button onClick={() => router.push("/sala")}>Ir a la sala</Button>
+        <Button onClick={() => router.push("/mision")}>Ir a mi misión</Button>
       </div>
     );
   }
@@ -409,8 +409,8 @@ export function InscripcionWizard({
             </div>
           </div>
           <div className="flex flex-col gap-2.5">
-            <Button className="w-full" onClick={() => router.push("/sala")}>
-              Ir a la sala de espera
+            <Button className="w-full" onClick={() => router.push("/mision")}>
+              Ir a mi misión
             </Button>
             <p className="text-center text-[13px] leading-relaxed text-[#B8B2A4]">
               El {drawAtLabel} entra aquí y espera: la app te avisará sola cuando empiece el sorteo.

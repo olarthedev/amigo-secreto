@@ -29,13 +29,7 @@ export default async function HomePage() {
     );
   }
 
-  const continueHref = !participant
-    ? null
-    : !participant.completed
-      ? "/inscripcion"
-      : event.status === "open"
-        ? "/sala"
-        : "/revelacion";
+  const continueHref = !participant ? null : !participant.completed ? "/inscripcion" : "/mision";
 
   return (
     <Shell>

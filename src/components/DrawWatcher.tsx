@@ -8,7 +8,7 @@ const POLL_MS = 10000;
 
 type Estado = { status: "open" | "drawn" };
 
-/** Avisa a quien no está en /sala cuando el sorteo empieza, para que no se quede sin enterarse. */
+/** Avisa a quien no está en /mision cuando el sorteo empieza, para que no se quede sin enterarse. */
 export function DrawWatcher() {
   const router = useRouter();
   const [celebrating, setCelebrating] = useState(false);
@@ -48,7 +48,7 @@ export function DrawWatcher() {
     };
   }, [celebrating]);
 
-  if (celebrating) return <DrawStartOverlay onDone={() => router.push("/revelacion")} />;
+  if (celebrating) return <DrawStartOverlay onDone={() => router.push("/mision")} />;
 
   return null;
 }

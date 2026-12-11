@@ -4,7 +4,7 @@ import { countParticipants, getEvent } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-/** Estado público del evento para el polling de /sala: nunca nombres, ids ni tokens. */
+/** Estado público del evento para el polling de /mision: nunca nombres, ids ni tokens. */
 export async function GET() {
   const [event, counts] = await Promise.all([getEvent(), countParticipants()]);
 
