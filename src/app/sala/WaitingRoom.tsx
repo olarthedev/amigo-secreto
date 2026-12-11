@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CountdownTimer } from "@/components/CountdownTimer";
+import { DrawStartOverlay } from "@/components/DrawStartOverlay";
 import type { EventRow } from "@/lib/types";
 
 const POLL_MS = 5000;
@@ -68,23 +69,10 @@ export function WaitingRoom({
   }, []);
 
   useEffect(() => {
-    if (!drawn) return;
+    if (drawn) setCelebrating(true);
+  }, [drawn]);
 
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-
-    if (reduceMotion) {
-      router.push("/revelacion");
-      return;
-    }
-
-    setCelebrating(true);
-    const id = setTimeout(() => router.push("/revelacion"), 3000);
-    return () => clearTimeout(id);
-  }, [drawn, router]);
-
-  if (celebrating) return <CelebrationScreen />;
+  if (celebrating) return <DrawStartOverlay onDone={() => router.push("/revelacion")} />;
 
   const phase = drawn ? "finalizado" : now !== null && now >= targetMs ? "en_curso" : "proximo";
   const phaseLabel = phase === "en_curso" ? "En curso" : phase === "finalizado" ? "Finalizado" : "Próximo";
@@ -122,26 +110,6 @@ export function WaitingRoom({
             Deseos y pistas listos. Solo ellos entran en el sorteo.
           </span>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function CelebrationScreen() {
-  return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-7 px-5 text-center">
-      <div
-        className="flex h-24 w-24 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#EDD39A,#C9A45C_55%,#8C6A2E)] text-4xl text-[#4E1220] shadow-[0_10px_30px_rgba(201,164,92,.5)]"
-        style={{ animation: "starPulse 1.4s ease-in-out infinite" }}
-      >
-        ✦
-      </div>
-      <h1 className="font-serif text-3xl font-medium">¡El sorteo ha comenzado!</h1>
-      <div className="h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-marfil/10">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-[#B8924A] to-[#E7CB8C]"
-          style={{ animation: "bar 3s linear forwards" }}
-        />
       </div>
     </div>
   );
